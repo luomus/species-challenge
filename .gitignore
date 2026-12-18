@@ -3,6 +3,7 @@
 .rahti.env
 playwright.env
 *.env
+SECURITY_REVIEW.md
 
 tests-playwright/state.json
 *NOGIT*

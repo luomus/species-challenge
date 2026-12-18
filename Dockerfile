@@ -13,7 +13,7 @@ RUN apt-get update && \
 
 # Copy requirements and install dependencies
 COPY requirements.txt /tmp/
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt
 
 # Create a non-root user and change the ownership of the relevant directories
 RUN useradd -m myuser && \

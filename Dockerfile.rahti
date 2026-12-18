@@ -1,6 +1,6 @@
 
 # Use an official Python runtime as a parent image
-FROM public.ecr.aws/docker/library/python:3.11-slim-bookworm
+FROM public.ecr.aws/docker/library/python:3.14-slim-bookworm
 
 ENV PYTHONUNBUFFERED True
 ENV FLASK_DEBUG 0
@@ -13,10 +13,12 @@ RUN apt-get update && \
 
 # Copy requirements and install dependencies
 COPY requirements.txt /tmp/
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt
 
-# Prepare the application directory (with appropriate permissions for OpenShift)
-RUN mkdir -p /usr/src/app
+# Create a non-root user in the root group (GID 0). OpenShift runs the container
+# with a random UID in group 0; elsewhere it runs as this user.
+RUN useradd -u 1001 -g 0 -m myuser && \
+    mkdir -p /usr/src/app
 
 # Copy the app and adjust permissions for OpenShift
 COPY ./app /usr/src/app
@@ -26,6 +28,7 @@ RUN chgrp -R 0 /usr/src/app && \
 # Final setup
 EXPOSE 8081
 WORKDIR /usr/src/app
-USER myuser
+# Numeric UID, so OpenShift can verify that the image does not run as root
+USER 1001
 
-ENTRYPOINT ["gunicorn", "--chdir", "/usr/src/app", "main:app", "-w", "2", "--threads", "2", "-b", "0.0.0.0:8081"]
+ENTRYPOINT ["gunicorn", "--chdir", "/usr/src/app", "main:app", "-w", "2", "--threads", "2", "-b", "0.0.0.0:8081", "--no-control-socket"]

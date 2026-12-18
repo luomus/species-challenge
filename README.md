@@ -56,6 +56,33 @@ The application will be visible http://localhost:8081
 - If tests fail with `page.goto("http://web:8081/login?token=nonrealtoken")`, restart the Docker containers and try again.
 - If tests fail with `TypeError: can only concatenate str (not "NoneType") to str` check that playwright.env contains working username & password for production Laji.fi.
 
+## Updating dependencies
+
+Dependencies are pinned to exact versions with SHA-256 hashes, and the Dockerfiles install them with `pip install --require-hashes`, so a tampered or unexpected package fails the build. Don't edit `requirements.txt` by hand; it is generated.
+
+| Edit this | Generates | Used by |
+|---|---|---|
+| `requirements.in` | `requirements.txt` | `Dockerfile`, `Dockerfile.rahti` |
+| `tests-playwright/requirements.in` | `tests-playwright/requirements.txt` | `Dockerfile.playwright` |
+
+To add, remove or upgrade a package (requires `uv`):
+
+1. Check for new versions at https://pypi.org, and the changelog for any major version bump.
+2. Change the exact version (`package==x.y.z`) in the `.in` file.
+3. Regenerate the lockfile:
+
+        uv pip compile requirements.in --universal --python-version 3.14 --generate-hashes -o requirements.txt
+        cd tests-playwright && uv pip compile requirements.in --universal --python-version 3.10 --generate-hashes -o requirements.txt
+
+4. Check for known vulnerabilities: `uvx pip-audit -r requirements.txt`
+5. Rebuild (`docker compose up --build`) and run the e2e tests.
+6. Commit both the `.in` and the generated `.txt` files.
+
+Notes:
+
+- `playwright` must have the same version as the image tag in `Dockerfile.playwright` (currently 1.58.0). Playwright 1.66 was tried, but its Chromium upgrades `http://web:8081` to HTTPS and all tests fail with `ERR_SSL_PROTOCOL_ERROR`.
+- `--python-version 3.14` matches the Python version in `Dockerfile` and `Dockerfile.rahti`. Keep these three in sync.
+
 ## Deploying to OpenShift Rahti 2
 
 - Run e2e-tests

@@ -1,0 +1,6 @@
+# Test dependencies. playwright must match the tag of the image in Dockerfile.playwright.
+# Regenerate the hashed lockfile after editing:
+#   uv pip compile requirements.in --universal --python-version 3.10 --generate-hashes -o requirements.txt
+pytest==9.2.0
+pytest-playwright==0.10.0
+playwright==1.58.0
